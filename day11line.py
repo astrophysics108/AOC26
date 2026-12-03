@@ -1,0 +1,2 @@
+from collections import Counter
+print(Counter([int(x.strip()) for x in open("day1.txt", "r")]).most_common()[-1][0] * Counter([int(x.strip()) for x in open("day1.txt", "r")]).most_common()[-2][0] * Counter([int(x.strip()) for x in open("day1.txt", "r")]).most_common()[-3][0])

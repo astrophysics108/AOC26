@@ -1,6 +1,6 @@
 counts = {}
 data = []
-with open("day1data.txt", "r") as f:
+with open("day1.txt", "r") as f:
     for line in f:
         line = int(line.strip())
         data.append(line)
