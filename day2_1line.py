@@ -1,0 +1,1 @@
+open("day2.txt", "r").readline().strip()
