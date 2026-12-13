@@ -1,89 +1,82 @@
 import copy
+data = """...#..
+......
+F...F.
+L..7..
+......
+...#..""".splitlines()
+data = [[x for x in line] for line in data]
 
-data = open("day9.txt", "r").readlines()
-data = [[x for x in line.strip()] for line in data]
-
-rel = {"|":("down","up"), "-":("left","right"), "F":("down","right"), "7":("down","left"), "L":("up","right"), "J":("up","left"), "#":()}
-relinv = {frozenset(v):k for k,v in rel.items()}
-opp = {"down":"up","up":"down","left":"right","right":"left"}
-directions = {"up":(-1,0),"down":(1,0),"left":(0,-1),"right":(0,1)}
-base_print = {"|":2,"-":3,"F":5,"7":7,"L":11,"J":13,"#":0,".":0}
+rel = {"|":("down", "up"), "-":("left", "right"), "F":("up", "right"), "7":("up","left"), "L":("down", "left"), "J":("right", "down"), "#":()}
+relinv = {("down", "up"):"|", ("left", "right"):"-", ("left","up"):"F", ("right","up"):"7", ("down", "left"):"L", ("down","right"):"J", ():"#"}
+opp = {"down":"up", "up":"down", "left":"right", "right":"left"}
 
 def find_print_time(data):
+    base_print = {"|":2, "-":3, "F":5, "7":7, "L":11, "J":13, "#": 0, ".": 0}
     out = 0
-    for i,line in enumerate(data):
-        for j,el in enumerate(line):
-            out += base_print[el]*(1+j*1000+i)
+    for i, line in enumerate(data):
+        for j, el in enumerate(line):
+            out += base_print[el] * (1 + j*1000 + i)
+
     return out
 
 def fix_grid(grid2):
-    grid = copy.deepcopy(grid2)
-    rows = len(grid)
-    cols = len(grid[0])
-    possible = {}
-
-    for row,line in enumerate(grid):
-        for col,el in enumerate(line):
+    grid = [[copy.copy(x) for x in lin] for lin in (copy.copy(grid2))]
+    for row, line in enumerate(grid):
+        for col, el in enumerate(line):
             if el == ".":
-                possible[row,col] = set(rel.keys())-{"#"}
-            elif el == "#":
-                possible[row,col] = {frozenset()}
-            else:
-                possible[row,col] = {el}
+                surr = [(row + x, col + y) for x in range(-1, 2) for y in range(-1, 2) if 
+                        (0 <= row+x < len(data) and 0 <= col+y < len(line))
+                          and (x == 0 or y == 0) and not (x== 0 and y == 0) and grid[row + x][col + y] != "#"]
+                dir = []
+                if [grid[x][y] == "." for x, y in surr].count(False) >= 2:
+                    for y, x in surr:
+                        if grid[y][x] != ".":
+                            if y == row:
+                                if x == col + 1:
+                                    rel_pos = "left"
+                                else:
+                                    rel_pos = "right"
+                            else:
+                                if y == row + 1:
+                                    rel_pos = "down"
+                                else:
+                                    rel_pos = "up"
 
-    cont = True
-    while cont:
-        cont = False
-        for row in range(rows):
-            for col in range(cols):
-                if grid[row][col] == "#":
-                    continue
-                old = possible[row,col]
-                new = set(old)
-                for shape in old:
-                    connections = rel[shape]
-                    for direction,(dr,dc) in directions.items():
-                        nr,nc = row+dr,col+dc
-                        connected = direction in connections
-                        if not (0 <= nr < rows and 0 <= nc < cols):
-                            if connected:
-                                new.discard(shape)
-                                break
-                            continue
-                        if grid[nr][nc] == "#":
-                            if connected:
-                                new.discard(shape)
-                                break
-                            continue
-                        compatible = False
-                        for other in possible[nr,nc]:
-                            other_connections = rel[other]
-                            if (opp[direction] in other_connections) == connected:
-                                compatible = True
-                                break
-                        if not compatible:
-                            new.discard(shape)
-                            break
-                if new != old:
-                    possible[row,col] = new
-                    cont = True
+                            # print(rel_pos, grid[y][x], rel[grid[y][x]])
+                            if rel_pos in rel[grid[y][x]]:
+                                dir.append(rel_pos)
 
-    for row in range(rows):
-        for col in range(cols):
-            if grid[row][col] == "." and len(possible[row,col]) == 1:
-                grid[row][col] = next(iter(possible[row,col]))
+                if len(surr) == 2:
+                    for y, x in surr:
+                        if y == row:
+                            if x == col - 1:
+                                rel_pos = "left"
+                            else:
+                                rel_pos = "right"
+                        else:
+                            if y == row + 1:
+                                rel_pos = "down"
+                            else:
+                                rel_pos = "up"
+                    
+                        dir.append(rel_pos)
 
+                if tuple(sorted(dir)) in relinv.keys() and dir != []:
+                        grid[row][col] = relinv[tuple(sorted([opp[sorted(dir)[0]], opp[sorted(dir)[1]]]))]
+                        
     return grid
 
-new = [""]
-old = copy.deepcopy(data)
-cont = True
 
+new = [""]
+old = copy.copy([x for x in data])
+cont = True
 while cont:
+    
     new = fix_grid(old)
     if new == old:
         cont = False
-    old = copy.deepcopy(new)
+    old = copy.copy(new)
 
 [print("".join(line)) for line in new]
 print(find_print_time(new))
